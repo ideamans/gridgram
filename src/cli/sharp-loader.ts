@@ -197,18 +197,15 @@ async function ensureCache(): Promise<string> {
 export async function loadSharp(): Promise<any> {
   const sharpDir = await ensureCache()
 
-  // IMPORTANT: this code path requires Bun 1.3.0 for the compiled binary.
-  // Bun 1.3.1+ regressed the module resolver such that bare requires
-  // issued from a runtime-loaded CJS file (`require('detect-libc')` inside
-  // sharp/lib/sharp.js) cannot find deps even when installed both flat
-  // and nested in the cache's node_modules. createRequire's bare-name
-  // resolution, Module._resolveFilename hooks, and direct symlinks were
-  // all verified as non-working on 1.3.13. The release workflow pins
-  // Bun to 1.3.0 until the regression is fixed upstream.
+  // The release binary is compiled ahead of time, and such a binary refuses
+  // to run code that was not there at build time. sharp is downloaded at run
+  // time, so the build needs --aot-allow-code-from-disk (see "compile" in
+  // package.json). gridgram.config.ts relies on the same flag.
   //
-  // With Bun 1.3.0, anchoring createRequire at sharp's package.json is
-  // enough: the standard CJS resolver walks up to the cache's flat
-  // node_modules and finds every transitive dep.
+  // Do not go back to a plain `bun build --compile`: from Bun 1.3.1 on
+  // (checked with 1.3.14 and 1.5.0, with and without --bytecode), bare
+  // requires issued from a runtime-loaded CJS file (`require('detect-libc')`
+  // inside sharp) are not resolved there. scripts/test-binary.sh covers it.
   const anchor = join(sharpDir, 'package.json')
   const cacheRequire = createRequire(anchor)
   // sharp 0.34+ ships its CJS entry at dist/index.cjs (0.33 used lib/index.js).

@@ -44,7 +44,7 @@
   "license": "MIT",
   "scripts": {
     "gg": "bun run src/cli/gg.ts",
-    "compile": "bun build --compile --minify --sourcemap=external --external sharp --external '@img/*' src/cli/gg.ts --outfile gg",
+    "compile": "bun build --compile --aot --aot-allow-code-from-disk --external sharp --external '@img/*' src/cli/gg.ts --outfile gg",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "sync-tabler": "bun scripts/sync-tabler-icons.ts && bun scripts/build-icon-index.ts && bun scripts/build-llm-reference.ts",

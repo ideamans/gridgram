@@ -30,7 +30,7 @@ bun test tests/unit/router.test.ts        # single file
 bun test --test-name-pattern "blob"       # filter by name
 
 bun run gg <file.gg> [opts]  # run CLI from source (no compile)
-bun run compile              # produce ./gg single-file binary (bun --compile)
+bun run compile              # produce ./gg single-file binary (ahead-of-time, for this machine only)
 
 bun run ai:regen             # regenerate all LLM-facing artifacts:
                              #   src/generated/icon-index.json
@@ -43,7 +43,9 @@ bun run docs:dev             # vitepress dev (builds examples, logo, llms.txt fi
 bun run docs:build           # production docs build (same pre-steps)
 ```
 
-CI runs `bun install --frozen-lockfile && bun run sync-tabler && bun run ai:regen && bun run typecheck && bun test` on Ubuntu (see `.github/workflows/test.yml`). Release workflow cross-compiles `gg` for linux amd64/arm64, darwin arm64 and windows amd64 on tag push (no Intel Mac build since 2026-11-12).
+CI runs `bun install --frozen-lockfile && bun run sync-tabler && bun run ai:regen && bun run typecheck && bun test` on Ubuntu (see `.github/workflows/test.yml`). Its `binary` job also compiles `gg` on linux amd64/arm64, macOS arm64 and windows amd64 and runs `scripts/test-binary.sh`, which compares every example (SVG and PNG) with the render from source. Release workflow builds and tests the same four on tag push, each on a native runner (no Intel Mac build since 2026-11-12).
+
+**The binary is compiled ahead of time (`bun build --compile --aot`, experimental in Bun).** It cannot cross-compile. `--aot-allow-code-from-disk` is required: sharp and `gridgram.config.ts` are loaded from disk at run time. Write `bun run compile`; a bare `bun compile` runs the same script because package.json has one with that name. When bumping Bun, bump test.yml, release.yml and publish.yml together and let the `binary` job decide.
 
 ## Architecture
 
