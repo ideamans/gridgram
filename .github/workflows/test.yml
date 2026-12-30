@@ -14,12 +14,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          # Bun 1.3.1+ regressed the module resolver in compiled binaries
-          # so sharp's transitive deps (detect-libc, color, semver) fail
-          # to load at runtime. 1.3.0 is the last known-good compile
-          # target. Typecheck + tests don't strictly need 1.3.0, but we
-          # keep the whole workflow on one version for reproducibility.
-          bun-version: 1.3.0
+          bun-version: 1.5.0
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -40,3 +35,41 @@ jobs:
 
       - name: Run tests
         run: bun test
+
+  # The release binaries are compiled ahead of time, which Bun still calls
+  # experimental and which cannot cross-compile. Build one per platform on a
+  # native runner and compare every example with the render from source.
+  binary:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-15, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Sync bundled data
+        run: |
+          bun run sync-tabler
+          bun run sync-licenses
+
+      - name: Compile
+        run: |
+          bun run compile
+          ls -l gg*
+
+      - name: Compare every example with the source render
+        run: |
+          BIN=./gg
+          if [ -f gg.exe ]; then BIN=./gg.exe; fi
+          bash scripts/test-binary.sh "$BIN"

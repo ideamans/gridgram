@@ -17,8 +17,8 @@ describe('tabler() resolver', () => {
   })
 
   test('missing filled variant flags iconError without an icon', () => {
-    // server has no filled variant in @tabler/icons
-    const r = tabler('server', { filled: true })
+    // a bare line has no filled variant in @tabler/icons
+    const r = tabler('arrow-right', { filled: true })
     expect(r.iconError).toBe(true)
     expect(r.icon).toBeUndefined()
   })
@@ -47,7 +47,7 @@ describe('tablerHas', () => {
   })
 
   test('returns false for missing variants', () => {
-    expect(tablerHas('server', { filled: true })).toBe(false)
+    expect(tablerHas('arrow-right', { filled: true })).toBe(false)
     expect(tablerHas('definitely-not-real')).toBe(false)
   })
 })

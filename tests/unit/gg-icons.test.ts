@@ -16,7 +16,7 @@ describe('resolveIcon', () => {
   })
 
   test('missing tabler filled variant flags iconError', () => {
-    const r = resolveIcon('tabler/filled/server', {})
+    const r = resolveIcon('tabler/filled/arrow-right', {})
     expect(r.iconError).toBe(true)
     expect(r.icon).toBeUndefined()
   })

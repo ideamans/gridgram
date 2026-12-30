@@ -36,37 +36,34 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - target: bun-linux-x64
+          - runner: ubuntu-latest
             os: linux
             arch: amd64
             ext: tar.gz
-          - target: bun-linux-arm64
+          - runner: ubuntu-24.04-arm
             os: linux
             arch: arm64
             ext: tar.gz
-          # No bun-darwin-x64: Intel Macs are no longer supported (2026-11-12).
-          - target: bun-darwin-arm64
+          # No darwin-amd64: Intel Macs are no longer supported (2026-11-12).
+          - runner: macos-15
             os: darwin
             arch: arm64
             ext: tar.gz
-          - target: bun-windows-x64
+          - runner: windows-latest
             os: windows
             arch: amd64
             ext: zip
-    # sharp/libvips is fetched at runtime by src/cli/sharp-loader.ts, so no
-    # native toolchain is required on the build host — every target
-    # cross-compiles from a single Linux runner.
-    runs-on: ubuntu-latest
+    # Ahead-of-time compilation (`bun build --compile --aot`) only builds for
+    # the platform it runs on, so every target needs a native runner.
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
 
       - uses: oven-sh/setup-bun@v2
         with:
-          # Pin to Bun 1.3.0 — later 1.3.x versions regress the module
-          # resolver in compiled binaries and break sharp's runtime
-          # loading (see src/cli/sharp-loader.ts). Bump only after
-          # verifying the PNG pipeline on a fresh cache.
-          bun-version: 1.3.0
+          # Pinned: ahead-of-time compilation is experimental in Bun. Bump it
+          # together with test.yml, whose `binary` job compares every example.
+          bun-version: 1.5.0
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -79,22 +76,19 @@ jobs:
 
       - name: Compile binary
         shell: bash
+        run: bun run compile
+
+      # A binary that does not start must not be published: the darwin-arm64
+      # build of v0.6.2 had an invalid signature and was killed on launch.
+      - name: Test the binary
+        shell: bash
         env:
-          VERSION: ${{ needs.verify-version.outputs.version }}
-          TARGET: ${{ matrix.target }}
           OS: ${{ matrix.os }}
         run: |
           set -euo pipefail
-          if [ "$OS" = "windows" ]; then
-            BIN=gg.exe
-          else
-            BIN=gg
-          fi
-          bun build --compile --minify --sourcemap=external \
-            --target="$TARGET" \
-            --external sharp --external '@img/*' \
-            src/cli/gg.ts \
-            --outfile "$BIN"
+          BIN=./gg
+          if [ "$OS" = "windows" ]; then BIN=./gg.exe; fi
+          bash scripts/test-binary.sh "$BIN"
 
       - name: Create archive
         id: archive
@@ -117,7 +111,7 @@ jobs:
           [ -f README.md ] && cp README.md "dist/$NAME/" || true
           cd dist
           if [ "$EXT" = "zip" ]; then
-            zip -rq "${NAME}.${EXT}" "$NAME"
+            7z a -tzip "${NAME}.${EXT}" "$NAME" > /dev/null
           else
             tar -czf "${NAME}.${EXT}" "$NAME"
           fi
