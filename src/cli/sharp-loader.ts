@@ -55,7 +55,9 @@ async function fetchTarballInto(url: string, destDir: string): Promise<void> {
   if (!res.ok) throw new Error(`tarball fetch failed (${res.status}): ${url}`)
   const tgzPath = join(destDir, '.download.tgz')
   writeFileSync(tgzPath, Buffer.from(await res.arrayBuffer()))
-  const r = spawnSync('tar', ['-xzf', tgzPath, '-C', destDir, '--strip-components=1'])
+  // Relative name + cwd: GNU tar (first on PATH in Git Bash on Windows) takes
+  // the "C:" of an absolute path for a remote host and fails.
+  const r = spawnSync('tar', ['-xzf', '.download.tgz', '--strip-components=1'], { cwd: destDir })
   if (r.status !== 0) {
     throw new Error(`tar extract failed: ${url}\n${r.stderr?.toString() ?? ''}`)
   }
